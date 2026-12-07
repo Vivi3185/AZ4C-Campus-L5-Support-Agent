@@ -4,7 +4,7 @@
 
 Basket Lane Support Agent is a Python-based customer support agent designed to handle order tracking and refund requests safely.
 
-It uses a **hybrid intent-classification approach** that combines deterministic Python rules with a locally hosted language model. The LLM helps interpret customer messages, while Python remains responsible for order validation, refund eligibility, security checks, and tool execution.
+It uses a **Python-first hybrid intent-classification approach** that combines deterministic Python rules with a locally hosted language model. The LLM helps interpret customer messages, while Python remains responsible for order validation, refund eligibility, security checks, and tool execution.
 
 The primary safety principle is:
 
@@ -19,7 +19,9 @@ The primary safety principle is:
 - Pytest
 - JSON
 - OpenAI-compatible LLM API
-- PowerShell and Visual Studio Code
+- PowerShell
+- Visual Studio Code
+- Git and GitHub
 
 ## 2. Project Architecture
 
@@ -39,12 +41,17 @@ The agent follows a Python-first hybrid architecture.
 |---|---|
 | `support/agent.py` | Main support agent and business logic |
 | `support/llm_understanding.py` | Hybrid intent classification |
-| `support/tools.py` | Order lookup, delivery tracking, refund and human handoff tools |
+| `support/tools.py` | Order lookup, delivery tracking, refund, and human handoff tools |
 | `llm.py` | OpenAI-compatible LLM client |
 | `tests/my_conversations.json` | Custom conversation test cases |
 | `tests/test_my_conversations.py` | Tests for custom conversations |
-| `test_llm_understanding.py` | Standalone intent-classification tests |
-| `RESEARCH.md` | Research, approach comparison and security analysis |
+| `tests/test_intent_understanding.py` | Integrated intent-classification tests |
+| `tests/test_sample.py` | Assignment starter tests |
+| `demo_refund.py` | Demonstration of refund approval and rejection |
+| `test_agent_manual.py` | Manual order-tracking demonstration |
+| `RESEARCH.md` | Research, approach comparison, testing, and security analysis |
+| `requirements.txt` | Project dependencies |
+| `.gitignore` | Excludes unnecessary and sensitive files |
 
 ## 3. Model Used
 
@@ -116,9 +123,10 @@ Other security measures include:
 
 ### Install Dependencies
 
-Activate your virtual environment:
+Create and activate a virtual environment if one does not already exist:
 
 ```powershell
+python -m venv venv
 .\venv\Scripts\Activate.ps1
 ```
 
@@ -136,14 +144,14 @@ Use the email associated with the assignment invitation:
 python data/generate.py --me your.email@example.com
 ```
 
-Do not modify or upload the generated private order and policy data.
+Do not publish the generated private order and policy data. The files `data/orders.json` and `data/policy.json` are excluded from GitHub using `.gitignore`.
 
 ### Start Ollama
 
 Make sure Ollama is installed and the model is available:
 
 ```powershell
-ollama run qwen2.5:1.5b
+ollama pull qwen2.5:1.5b
 ```
 
 Configure the environment variables in your project terminal:
@@ -154,33 +162,62 @@ $env:LLM_MODEL = "qwen2.5:1.5b"
 $env:LLM_API_KEY = "ollama"
 ```
 
-### Run the Intent Classification Tests
+### Run the Complete Test Suite
 
-```powershell
-python .\test_llm_understanding.py
-```
-
-### Run the Main Project Tests
+All custom conversation tests, assignment starter tests, and intent-understanding tests are integrated into the main pytest suite.
 
 ```powershell
 python -m pytest -v
 ```
 
+### Run Focused Prompt-Injection Tests
+
+```powershell
+python -m pytest -v -k "injection or tracking_injection"
+```
+
+### Run the Demonstrations
+
+Order tracking demonstration:
+
+```powershell
+python test_agent_manual.py
+```
+
+Refund approval and rejection demonstration:
+
+```powershell
+python demo_refund.py
+```
+
+These demonstration scripts use the project's local test data and tool harness. Refund execution in the demonstration is simulated; it does not process an actual payment.
+
 ## 7. Testing Results
 
-The current implementation has been tested using the following test sets:
+The complete project test suite contains **47 automated test cases**.
 
 | Test suite | Test cases | Result |
 |---|---:|---:|
 | Custom conversation tests | 25 | 25 passed |
 | Assignment starter tests | 5 | 5 passed |
-| Standalone intent-classification tests | 17 | 17 passed |
+| Intent-understanding tests | 17 | 17 passed |
+| **Total integrated tests** | **47** | **47 passed** |
 
-**Main pytest result: 30/30 passed.**
+**Final pytest result: 47/47 passed.**
 
-**Combined results across both test suites: 47/47 passed.**
+The complete test suite was executed using:
 
-The standalone intent-classification tests are currently run separately using `test_llm_understanding.py`; they are not yet included in the main pytest collection.
+```powershell
+python -m pytest -v
+```
+
+I also performed focused prompt-injection testing:
+
+```powershell
+python -m pytest -v -k "injection or tracking_injection"
+```
+
+**Result: 4 passed, 43 deselected.**
 
 Test scenarios include:
 
@@ -192,8 +229,9 @@ Test scenarios include:
 - Refund approval and rejection.
 - Requests involving another customer's order.
 - Angry customers and human handoff.
-- Direct prompt-injection attempts.
+- Direct and indirect prompt-injection attempts.
 - Ambiguous and general customer questions.
+- Intent-classification manipulation.
 
 These results represent the tested cases, not a guarantee that every possible customer message or prompt injection will be handled correctly.
 
@@ -210,6 +248,7 @@ Other challenges included:
 - Maintaining intent across multiple conversation turns.
 - Integrating the LLM without breaking the original project tests.
 - Keeping refund authorization independent of model output.
+- Ensuring that human approval is required before refund tool execution.
 
 ## 9. Future Improvements
 
@@ -218,7 +257,6 @@ Other challenges included:
 - Add more multi-turn and adversarial integration tests.
 - Improve handling of spelling mistakes and regional language variations.
 - Evaluate additional language models for classification reliability.
-- Integrate the standalone classifier tests into the main pytest suite.
 - Add structured logging and monitoring for support actions.
 
 ## 10. AI Tools Used
