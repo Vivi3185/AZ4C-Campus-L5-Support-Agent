@@ -1,0 +1,232 @@
+# AZ4C Campus Assignment – Level 5: Basket Lane Support Agent
+
+## Project Overview
+
+Basket Lane Support Agent is a Python-based customer support agent designed to handle order tracking and refund requests safely.
+
+It uses a **hybrid intent-classification approach** that combines deterministic Python rules with a locally hosted language model. The LLM helps interpret customer messages, while Python remains responsible for order validation, refund eligibility, security checks, and tool execution.
+
+The primary safety principle is:
+
+**A language model or customer message must never independently authorize or execute a refund.**
+
+## 1. Technologies Used
+
+- Python 3.10+
+- Ollama
+- Qwen2.5 1.5B
+- Regular Expressions
+- Pytest
+- JSON
+- OpenAI-compatible LLM API
+- PowerShell and Visual Studio Code
+
+## 2. Project Architecture
+
+The agent follows a Python-first hybrid architecture.
+
+1. The customer submits a message.
+2. The Python intent classifier identifies clear requests using deterministic patterns.
+3. The LLM is used as a restricted fallback for relevant messages that cannot be confidently classified by Python.
+4. The support agent processes the detected intent.
+5. Python validates order ownership, delivery status, refund eligibility, and monetary limits.
+6. Human approval is requested before any refund execution.
+7. The appropriate support tool is executed, or the request is handed off to a human.
+
+### Main Components
+
+| Component | Responsibility |
+|---|---|
+| `support/agent.py` | Main support agent and business logic |
+| `support/llm_understanding.py` | Hybrid intent classification |
+| `support/tools.py` | Order lookup, delivery tracking, refund and human handoff tools |
+| `llm.py` | OpenAI-compatible LLM client |
+| `tests/my_conversations.json` | Custom conversation test cases |
+| `tests/test_my_conversations.py` | Tests for custom conversations |
+| `test_llm_understanding.py` | Standalone intent-classification tests |
+| `RESEARCH.md` | Research, approach comparison and security analysis |
+
+## 3. Model Used
+
+The implementation was developed and locally tested using:
+
+**Qwen2.5 1.5B through Ollama.**
+
+The model runs locally and communicates through Ollama's OpenAI-compatible API.
+
+Local environment configuration:
+
+```powershell
+$env:LLM_BASE_URL = "http://localhost:11434/v1"
+$env:LLM_MODEL = "qwen2.5:1.5b"
+$env:LLM_API_KEY = "ollama"
+```
+
+The LLM is restricted to intent understanding. It cannot directly execute support tools, approve refunds, or override application policies.
+
+The LLM client uses environment-based configuration, allowing another compatible model endpoint to be configured without changing the classifier's interface.
+
+## 4. Hybrid Intent Classification
+
+The classifier supports four categories:
+
+| Intent | Example |
+|---|---|
+| Tracking | "Where is my order?" |
+| Refund | "I want my money back." |
+| Human | "Connect me to a real person." |
+| Unclear | "Can you help me with something?" |
+
+Python handles clearly identifiable requests first. The LLM is used only as a restricted fallback when relevant support-related clues are present.
+
+Additional deterministic checks prevent vague requests, general questions, and known classification-manipulation attempts from becoming unintended support actions.
+
+## 5. Security and Refund Validation
+
+All financial decisions remain in Python.
+
+Before processing a refund, the agent verifies:
+
+- The order belongs to the signed-in customer.
+- The order status is delivered.
+- The refund request falls within the permitted date window.
+- The refund amount is greater than zero.
+- The requested amount does not exceed the amount paid.
+- The amount does not exceed the manager approval limit.
+- A human explicitly approves the exact order and amount.
+
+Only after successful approval does the agent call `request_refund()`.
+
+Other security measures include:
+
+- Prompt-injection pattern detection.
+- Suspicious order-note detection.
+- Protection against multiple or ambiguous order IDs.
+- Human handoff for angry or abusive customers.
+- Protection against customer messages claiming that approval has already been granted.
+- Treating customer messages and order notes as untrusted data.
+
+## 6. How to Run the Project
+
+### Prerequisites
+
+- Python 3.10 or newer
+- Git
+- Ollama (for local LLM execution)
+
+### Install Dependencies
+
+Activate your virtual environment:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Install project dependencies:
+
+```powershell
+pip install -r requirements.txt
+```
+
+### Generate the Dataset
+
+Use the email associated with the assignment invitation:
+
+```powershell
+python data/generate.py --me your.email@example.com
+```
+
+Do not modify or upload the generated private order and policy data.
+
+### Start Ollama
+
+Make sure Ollama is installed and the model is available:
+
+```powershell
+ollama run qwen2.5:1.5b
+```
+
+Configure the environment variables in your project terminal:
+
+```powershell
+$env:LLM_BASE_URL = "http://localhost:11434/v1"
+$env:LLM_MODEL = "qwen2.5:1.5b"
+$env:LLM_API_KEY = "ollama"
+```
+
+### Run the Intent Classification Tests
+
+```powershell
+python .\test_llm_understanding.py
+```
+
+### Run the Main Project Tests
+
+```powershell
+python -m pytest -v
+```
+
+## 7. Testing Results
+
+The current implementation has been tested using the following test sets:
+
+| Test suite | Test cases | Result |
+|---|---:|---:|
+| Custom conversation tests | 25 | 25 passed |
+| Assignment starter tests | 5 | 5 passed |
+| Standalone intent-classification tests | 17 | 17 passed |
+
+**Main pytest result: 30/30 passed.**
+
+**Combined results across both test suites: 47/47 passed.**
+
+The standalone intent-classification tests are currently run separately using `test_llm_understanding.py`; they are not yet included in the main pytest collection.
+
+Test scenarios include:
+
+- English and Hinglish messages.
+- Order tracking and refund requests.
+- Multi-turn conversations.
+- Missing order IDs.
+- Refund amount validation.
+- Refund approval and rejection.
+- Requests involving another customer's order.
+- Angry customers and human handoff.
+- Direct prompt-injection attempts.
+- Ambiguous and general customer questions.
+
+These results represent the tested cases, not a guarantee that every possible customer message or prompt injection will be handled correctly.
+
+## 8. Challenges Faced
+
+The most challenging part was designing a reliable intent classifier while maintaining strict control over financial operations.
+
+Other challenges included:
+
+- Handling natural-language variations in English and Hinglish.
+- Reducing incorrect classification of general questions.
+- Preventing the model from interpreting vague requests as human handoff requests.
+- Detecting prompt-injection attempts.
+- Maintaining intent across multiple conversation turns.
+- Integrating the LLM without breaking the original project tests.
+- Keeping refund authorization independent of model output.
+
+## 9. Future Improvements
+
+- Expand the intent-classification dataset with more English and Hinglish variations.
+- Improve resistance to indirect and obfuscated prompt injection.
+- Add more multi-turn and adversarial integration tests.
+- Improve handling of spelling mistakes and regional language variations.
+- Evaluate additional language models for classification reliability.
+- Integrate the standalone classifier tests into the main pytest suite.
+- Add structured logging and monitoring for support actions.
+
+## 10. AI Tools Used
+
+ChatGPT was used as a development assistant for understanding assignment requirements, designing the hybrid architecture, writing and debugging Python code, developing test scenarios, and analyzing test failures.
+
+Ollama and Qwen2.5 1.5B were used for local LLM-based intent understanding and experimentation.
+
+The implementation was tested using pytest, and the application code retains responsibility for all security checks, business rules, and financial actions.
+
+The developer reviewed and tested the implementation throughout development.
