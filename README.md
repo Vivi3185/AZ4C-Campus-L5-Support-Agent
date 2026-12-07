@@ -223,10 +223,18 @@ Other challenges included:
 
 ## 10. AI Tools Used
 
-ChatGPT was used as a development assistant for understanding assignment requirements, designing the hybrid architecture, writing and debugging Python code, developing test scenarios, and analyzing test failures.
+### ChatGPT – Development Assistance
 
-Ollama and Qwen2.5 1.5B were used for local LLM-based intent understanding and experimentation.
+ChatGPT was used as a development assistant to understand assignment requirements, explore implementation approaches, suggest code improvements, debug errors, design test scenarios, and prepare technical documentation. The developer reviewed, integrated, and tested the suggested changes.
 
-The implementation was tested using pytest, and the application code retains responsibility for all security checks, business rules, and financial actions.
+### Ollama and Qwen2.5 1.5B – Local LLM
 
-The developer reviewed and tested the implementation throughout development.
+Ollama was used to run Qwen2.5 1.5B locally for LLM-based intent understanding. The model assists with interpreting customer messages, while Python logic retains control over business rules, security validation, refund eligibility, and financial actions.
+
+### Pytest – Testing and Validation
+
+Pytest was used to execute the automated test suite. The final integrated suite contained 47 tests, all of which passed.
+
+### Developer Contribution
+
+The developer was responsible for environment setup, data and tool exploration, integration, implementation review, debugging, test execution, documentation, and repository management. AI-generated suggestions were reviewed and validated during development.
